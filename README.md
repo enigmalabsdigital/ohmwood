@@ -1,0 +1,34 @@
+# Ohmwood
+
+A polyphonic analog-style synthesizer: three oscillators, noise, a 4-pole ladder filter,
+filter and loudness contours, glide, and oscillator-3/noise modulation, in up to 16 voices
+(Poly, Mono legato, or Unison). Built with JUCE and C++20.
+
+Formats: VST3 and Standalone on macOS and Windows, plus AU on macOS.
+
+## Build
+
+Requires CMake 3.22+ and a C++20 compiler (Xcode on macOS, Visual Studio 2022 on Windows).
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release   # DSP tests
+```
+
+JUCE comes from `/Applications/JUCE` if present (or `-DOHMWOOD_JUCE_DIR=...`); otherwise
+CMake downloads JUCE 9.0.1. On macOS the AU and VST3 are copied into
+`~/Library/Audio/Plug-Ins` after each build. On Windows, copy
+`build/Ohmwood_artefacts/Release/VST3/Ohmwood.vst3` into `C:\Program Files\Common Files\VST3`.
+
+The GitHub Actions workflow builds macOS (universal) and Windows on every push and uploads
+the plugins as artifacts.
+
+## Layout
+
+- `src/dsp/` — the sound engine, plain C++ with no JUCE dependency (oscillators, ladder
+  filter, envelopes, voice, polyphonic engine, 2x oversampling decimator).
+- `src/plugin/` — JUCE processor, parameters, factory presets, editor.
+- `tests/` — DSP tests.
+
+User presets are saved as `.ohmwood` files in `Documents/Ohmwood/Presets`.

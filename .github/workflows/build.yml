@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+            config: -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - os: windows-latest
+            name: Windows
+            config: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.config }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: DSP tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Upload plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ohmwood-${{ matrix.name }}
+          path: |
+            build/Ohmwood_artefacts/Release/VST3
+            build/Ohmwood_artefacts/Release/AU
+            build/Ohmwood_artefacts/Release/Standalone
