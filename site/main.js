@@ -94,7 +94,7 @@ audio.addEventListener("timeupdate", () => {
 audio.addEventListener("ended", stop);
 
 // When the installers are hosted, put their URLs here and the buttons turn into links.
-const DOWNLOADS = { mac: "/downloads/Ohmwood-macOS.zip", windows: "/downloads/Ohmwood-Windows.zip" };
+const DOWNLOADS = { mac: "/downloads/Ohmwood-EnigmaLabs-macOS.pkg", windows: "/downloads/Ohmwood-EnigmaLabs-Windows.zip" };
 document.querySelectorAll("[data-download]").forEach((a) => {
   const url = DOWNLOADS[a.dataset.download];
   if (!url) return;
