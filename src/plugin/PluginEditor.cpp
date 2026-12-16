@@ -152,9 +152,14 @@ constexpr int kBig = 70, kKnob = 58;
 OhmwoodEditor::OhmwoodEditor(OhmwoodProcessor& p) : AudioProcessorEditor(p), proc(p), panel(p) {
     setLookAndFeel(&lnf);
     addAndMakeVisible(panel);
-    const float s = juce::jlimit(0.6f, 2.0f, proc.uiScale); // read before the limits below resize us
+    float s = juce::jlimit(0.5f, 2.0f, proc.uiScale); // read before the limits below resize us
+    // Never open taller than ~75% of the screen (laptops), whatever size was saved.
+    if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
+        const float fit = 0.75f * (float) d->userArea.getHeight() / (float) OhmwoodPanel::kHeight;
+        s = juce::jlimit(0.5f, 2.0f, juce::jmin(s, fit));
+    }
     setResizable(true, true);
-    setResizeLimits(OhmwoodPanel::kWidth * 6 / 10, OhmwoodPanel::kHeight * 6 / 10,
+    setResizeLimits(OhmwoodPanel::kWidth / 2, OhmwoodPanel::kHeight / 2,
                     OhmwoodPanel::kWidth * 2, OhmwoodPanel::kHeight * 2);
     if (auto* c = getConstrainer()) c->setFixedAspectRatio((double) OhmwoodPanel::kWidth / OhmwoodPanel::kHeight);
     setSize(juce::roundToInt(OhmwoodPanel::kWidth * s), juce::roundToInt(OhmwoodPanel::kHeight * s));
