@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "Presets.h"
+#include "BinaryData.h"
 
 namespace ohm::ui {
 
@@ -172,6 +173,7 @@ void OhmwoodEditor::resized() {
 
 OhmwoodPanel::OhmwoodPanel(OhmwoodProcessor& p)
     : proc(p), keyboard(p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard) {
+    logo = juce::Drawable::createFromImageData(BinaryData::logo_svg, BinaryData::logo_svgSize);
     for (int i = 0; i < 3; ++i) {
         const juce::String n(i + 1);
         choice(param::oscRange[i], "Range");
@@ -462,14 +464,13 @@ void OhmwoodPanel::paint(juce::Graphics& g) {
 
     // Name.
     auto bar = getLocalBounds().reduced(kCheek, 0).removeFromTop(kTop).reduced(18, 0);
-    g.setColour(colours::text);
-    g.setFont(juce::FontOptions(26.0f, juce::Font::bold));
-    g.drawText("OHMWOOD", bar.removeFromLeft(170), juce::Justification::centredLeft);
+    auto logoArea = bar.removeFromLeft(150).withSizeKeepingCentre(150, 32);
+    if (logo != nullptr)
+        logo->drawWithin(g, logoArea.toFloat(), juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid, 1.0f);
+    bar.removeFromLeft(14);
     g.setColour(colours::dim);
     g.setFont(juce::FontOptions(10.5f, juce::Font::bold));
-    g.drawText("POLYPHONIC SYNTHESIZER", bar.removeFromLeft(170).withTrimmedTop(6), juce::Justification::centredLeft);
-    g.setColour(colours::accent);
-    g.fillRect(kCheek + 18, kTop - 9, 120, 2);
+    g.drawText("POLYPHONIC SYNTHESIZER", bar.removeFromLeft(170).withTrimmedTop(4), juce::Justification::centredLeft);
 
     for (const auto& [title, r] : sections) {
         const auto rf = r.toFloat();

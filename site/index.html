@@ -14,13 +14,13 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="nav">
     <div class="wrap nav-inner">
-      <a href="#top" class="wordmark">OHMWOOD</a>
+      <a href="#top" class="brand"><img src="/logo.svg" width="283" height="64" alt="Ohmwood" /></a>
       <nav>
         <a href="#sound">Sound</a>
         <a href="#features">Features</a>
@@ -32,7 +32,7 @@
   <main id="top">
     <section class="hero">
       <div class="wrap hero-grid">
-        <div class="hero-text">
+        <div class="hero-text" data-hero>
           <p class="eyebrow">Polyphonic synthesizer · VST3 · AU · Standalone</p>
           <h1>Warm, heavy, alive.<span>A synth with a little wood in it.</span></h1>
           <p class="lede">
@@ -44,7 +44,7 @@
             <a href="#download" class="btn btn-ghost">Download</a>
           </div>
         </div>
-        <div class="panel-frame">
+        <div class="panel-frame" data-tilt>
           <img src="/media/panel.jpg" width="2360" height="1756" alt="The Ohmwood synthesizer panel: oscillators, mixer, filter, modulation, contours, voicing, LFO and effects above an on-screen keyboard" />
         </div>
       </div>
@@ -52,52 +52,52 @@
 
     <section id="sound" class="section">
       <div class="wrap">
-        <h2>Hear it</h2>
-        <p class="section-lede">Straight out of the plugin: factory presets, no extra processing.</p>
+        <h2 data-reveal>Hear it</h2>
+        <p class="section-lede" data-reveal>Straight out of the plugin: factory presets, no extra processing.</p>
         <div class="demos">
-          <button class="demo" data-src="/media/acid-line.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Acid Line</strong><small>Bass · squelchy resonance and glide</small></span><span class="bar"><i></i></span></button>
-          <button class="demo" data-src="/media/reese.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Reese</strong><small>Bass · three detuned saws</small></span><span class="bar"><i></i></span></button>
-          <button class="demo" data-src="/media/vibrato-lead.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Vibrato Lead</strong><small>Lead · vibrato that fades in</small></span><span class="bar"><i></i></span></button>
-          <button class="demo" data-src="/media/electric-keys.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Electric Keys</strong><small>Keys · tremolo and chorus</small></span><span class="bar"><i></i></span></button>
-          <button class="demo" data-src="/media/harp-arp.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Harp Arp</strong><small>Pluck · synced delay</small></span><span class="bar"><i></i></span></button>
-          <button class="demo" data-src="/media/glass-pad.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Glass Pad</strong><small>Pad · big reverb</small></span><span class="bar"><i></i></span></button>
+          <button class="demo" data-reveal data-src="/media/acid-line.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Acid Line</strong><small>Bass · squelchy resonance and glide</small></span><span class="bar"><i></i></span></button>
+          <button class="demo" data-reveal data-src="/media/reese.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Reese</strong><small>Bass · three detuned saws</small></span><span class="bar"><i></i></span></button>
+          <button class="demo" data-reveal data-src="/media/vibrato-lead.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Vibrato Lead</strong><small>Lead · vibrato that fades in</small></span><span class="bar"><i></i></span></button>
+          <button class="demo" data-reveal data-src="/media/electric-keys.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Electric Keys</strong><small>Keys · tremolo and chorus</small></span><span class="bar"><i></i></span></button>
+          <button class="demo" data-reveal data-src="/media/harp-arp.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Harp Arp</strong><small>Pluck · synced delay</small></span><span class="bar"><i></i></span></button>
+          <button class="demo" data-reveal data-src="/media/glass-pad.flac"><span class="play" aria-hidden="true"></span><span class="demo-text"><strong>Glass Pad</strong><small>Pad · big reverb</small></span><span class="bar"><i></i></span></button>
         </div>
       </div>
     </section>
 
     <section id="features" class="section section-alt">
       <div class="wrap">
-        <h2>Everything you reach for</h2>
+        <h2 data-reveal>Everything you reach for</h2>
         <div class="features">
-          <article>
+          <article data-reveal>
             <h3>Three oscillators + noise</h3>
             <p>Triangle, tri-saw, saw, square and two pulse widths, from 32' to 2'. Detune them for width, or turn oscillator 3 into a modulator.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>Ladder filter</h3>
             <p>A 24 dB/octave ladder with emphasis that sings into self-oscillation, drive for grit, key tracking and its own contour.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>Poly, mono or unison</h3>
             <p>Up to 16 voices. Play chords, switch to legato mono with glide, or stack every voice on one note for huge leads.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>An LFO that keeps time</h3>
             <p>Six shapes including sample &amp; hold, free or synced from 4 bars to 1/32 with dotted and triplet notes. Send it to pitch, filter or volume, with a fade-in for natural vibrato.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>Chorus, delay, reverb</h3>
             <p>Lush stereo chorus, a ping-pong delay that follows your tempo, and a smooth reverb. No extra plugins needed.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>41 presets to start from</h3>
             <p>Basses, leads, keys, plucks, pads, strings, brass and effects. Save your own and share them as files.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>Analog-style drift</h3>
             <p>Each voice wanders a few cents on its own, so chords breathe instead of sounding frozen.</p>
           </article>
-          <article>
+          <article data-reveal>
             <h3>Resizable panel</h3>
             <p>Scale the window from 60% to 200%. It remembers your size with the session.</p>
           </article>
@@ -107,16 +107,16 @@
 
     <section id="download" class="section">
       <div class="wrap">
-        <h2>Download</h2>
-        <p class="section-lede">Ohmwood is almost ready. Downloads open here soon.</p>
+        <h2 data-reveal>Download</h2>
+        <p class="section-lede" data-reveal>Ohmwood is almost ready. Downloads open here soon.</p>
         <div class="downloads">
-          <div class="dl">
+          <div class="dl" data-reveal>
             <h3>macOS</h3>
             <p>Universal (Apple Silicon and Intel), macOS 11 or later</p>
             <p class="formats">VST3 · AU · Standalone</p>
             <a class="btn btn-primary is-disabled" data-download="mac" aria-disabled="true">Coming soon</a>
           </div>
-          <div class="dl">
+          <div class="dl" data-reveal>
             <h3>Windows</h3>
             <p>64-bit, Windows 10 or later</p>
             <p class="formats">VST3 · Standalone</p>
@@ -128,9 +128,9 @@
 
     <section id="waitlist" class="section section-alt">
       <div class="wrap waitlist">
-        <h2>Join the waitlist</h2>
-        <p class="section-lede">Be first to hear when Ohmwood is ready to download.</p>
-        <form id="waitlist-form" class="waitlist-form" novalidate>
+        <h2 data-reveal>Join the waitlist</h2>
+        <p class="section-lede" data-reveal>Be first to hear when Ohmwood is ready to download.</p>
+        <form id="waitlist-form" class="waitlist-form" data-reveal novalidate>
           <input type="text" name="name" placeholder="Name" autocomplete="name" aria-label="Name" />
           <input type="email" name="email" placeholder="Email" autocomplete="email" aria-label="Email" required />
           <input type="tel" name="phone" placeholder="Phone" autocomplete="tel" aria-label="Phone" />
@@ -145,10 +145,27 @@
   </main>
 
   <footer class="footer">
-    <div class="wrap">
-      <span class="wordmark small">OHMWOOD</span>
-      <span class="credit">Built by <a href="https://www.enigma-labs.com" target="_blank" rel="noopener">Enigma Labs</a></span>
-      <span>© 2026 Ohmwood. VST is a trademark of Steinberg Media Technologies GmbH.</span>
+    <div class="footer-inner">
+      <div class="credit">
+        developed by
+        <a href="https://www.enigma-labs.com/tools" target="_blank" rel="noreferrer" aria-label="Enigma Labs">
+          <img src="/media/enigma-labs.png" width="400" height="100" alt="Enigma Labs" />
+        </a>
+      </div>
+      <div class="socials">
+        <a href="https://instagram.com/_influanto" target="_blank" rel="noreferrer" aria-label="Instagram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
+        </a>
+        <a href="https://tiktok.com/@_influanto" target="_blank" rel="noreferrer" aria-label="TikTok">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.53.02C13.84 0 15.14.01 16.44 0c.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" /></svg>
+        </a>
+        <a href="https://influanto.com" target="_blank" rel="noreferrer" aria-label="Website">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg>
+        </a>
+        <a href="mailto:info@influanto.com" aria-label="Email">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+        </a>
+      </div>
     </div>
   </footer>
 

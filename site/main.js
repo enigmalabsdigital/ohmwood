@@ -1,3 +1,66 @@
+// ---------- Motion ----------
+document.documentElement.classList.add("js");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Scroll reveal, staggered within each group of siblings.
+const revealEls = document.querySelectorAll("[data-reveal]");
+if (reduceMotion || !("IntersectionObserver" in window)) {
+  revealEls.forEach((el) => el.classList.add("in"));
+} else {
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        const siblings = [...el.parentElement.children].filter((c) => c.hasAttribute("data-reveal"));
+        el.style.transitionDelay = `${Math.min(siblings.indexOf(el), 6) * 70}ms`;
+        el.classList.add("in");
+        // Drop the delay once it's in, so hover effects respond right away.
+        setTimeout(() => (el.style.transitionDelay = ""), 1300);
+        io.unobserve(el);
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+  );
+  revealEls.forEach((el) => io.observe(el));
+}
+
+// Nav gets a shadow once the page scrolls.
+const nav = document.querySelector(".nav");
+const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
+onScroll();
+window.addEventListener("scroll", onScroll, { passive: true });
+
+// Hero synth tilts toward the mouse.
+const frame = document.querySelector("[data-tilt]");
+const panelImg = frame && frame.querySelector("img");
+if (frame && panelImg && !reduceMotion) {
+  panelImg.addEventListener("animationend", () => {
+    panelImg.style.animation = "none";
+    panelImg.style.opacity = "1";
+  });
+  frame.addEventListener("mousemove", (e) => {
+    const r = frame.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    panelImg.style.setProperty("--ry", `${x * 8}deg`);
+    panelImg.style.setProperty("--rx", `${-y * 8}deg`);
+  });
+  frame.addEventListener("mouseleave", () => {
+    panelImg.style.setProperty("--ry", "0deg");
+    panelImg.style.setProperty("--rx", "0deg");
+  });
+}
+
+// Feature cards: a soft green spotlight follows the cursor.
+document.querySelectorAll(".features article").forEach((card) => {
+  card.addEventListener("mousemove", (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
+});
+
 // Demo players: one clip at a time, with a progress bar.
 const audio = new Audio();
 audio.preload = "none";
@@ -41,7 +104,7 @@ document.querySelectorAll("[data-download]").forEach((a) => {
   a.removeAttribute("aria-disabled");
 });
 
-// Waitlist: goes to the Enigma Labs newsletter as a "Beats & Mixing" subscriber.
+// Waitlist: goes to the Enigma Labs newsletter as a "Plugins & Templates" subscriber, interest "ohmwood".
 const WAITLIST_URL = "https://www.enigma-labs.com/api/newsletter/subscribe";
 const form = document.getElementById("waitlist-form");
 const statusEl = document.getElementById("waitlist-status");
@@ -78,8 +141,8 @@ form.addEventListener("submit", async (e) => {
         name: String(data.get("name") || "").trim(),
         phone: String(data.get("phone") || "").trim(),
         socialUrl: instagramUrl(String(data.get("instagram") || "")),
-        beats: true,
-        mixing: true,
+        pluginsTemplates: true,
+        interest: "ohmwood",
         formSource: "plugin",
         website: String(data.get("website") || ""),
         formLoadedAt,

@@ -12,7 +12,7 @@ inline const juce::Colour section{0xff2b3036};
 inline const juce::Colour border{0xff3d434a};
 inline const juce::Colour text{0xffefe6d6};
 inline const juce::Colour dim{0xffa49c8f};
-inline const juce::Colour accent{0xffd08a52};
+inline const juce::Colour accent{0xff68ff00};
 inline const juce::Colour knob{0xff15181b};
 } // namespace colours
 
@@ -96,6 +96,7 @@ private:
     OhmwoodProcessor& proc;
     std::map<juce::String, std::unique_ptr<juce::Component>> controls;
     std::vector<std::pair<juce::String, juce::Rectangle<int>>> sections;
+    std::unique_ptr<juce::Drawable> logo;
 
     juce::ComboBox presetBox;
     juce::TextButton prevButton{"<"}, nextButton{">"}, saveButton{"Save"}, loadButton{"Load"};

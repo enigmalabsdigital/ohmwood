@@ -63,8 +63,12 @@ target_compile_definitions(Ohmwood PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
+# Logo (SVG, wordmark already outlined) — drawn in the panel header.
+juce_add_binary_data(OhmwoodAssets SOURCES resources/logo.svg)
+
 target_link_libraries(Ohmwood
     PRIVATE
+        OhmwoodAssets
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
@@ -94,5 +98,5 @@ if(OHMWOOD_TOOLS)
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_DISPLAY_SPLASH_SCREEN=0)
-    target_link_libraries(OhmwoodSnapshot PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
+    target_link_libraries(OhmwoodSnapshot PRIVATE OhmwoodAssets juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
