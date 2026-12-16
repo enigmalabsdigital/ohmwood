@@ -40,3 +40,48 @@ document.querySelectorAll("[data-download]").forEach((a) => {
   a.classList.remove("is-disabled");
   a.removeAttribute("aria-disabled");
 });
+
+// Waitlist: goes to the Enigma Labs newsletter as a "Beats & Mixing" subscriber.
+const WAITLIST_URL = "https://www.enigma-labs.com/api/newsletter/subscribe";
+const form = document.getElementById("waitlist-form");
+const statusEl = document.getElementById("waitlist-status");
+const formLoadedAt = Date.now(); // the backend rejects submissions made too fast (bots)
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = new FormData(form);
+  const email = String(data.get("email") || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    statusEl.textContent = "Please enter a valid email address.";
+    statusEl.className = "waitlist-status err";
+    return;
+  }
+  const button = form.querySelector("button");
+  button.disabled = true;
+  statusEl.textContent = "Joining…";
+  statusEl.className = "waitlist-status";
+  try {
+    const res = await fetch(WAITLIST_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        name: String(data.get("name") || "").trim(),
+        beats: true,
+        mixing: true,
+        formSource: "plugin",
+        website: String(data.get("website") || ""),
+        formLoadedAt,
+      }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    form.reset();
+    statusEl.textContent = "You're on the list! We'll email you when Ohmwood is ready.";
+    statusEl.className = "waitlist-status ok";
+  } catch {
+    statusEl.textContent = "Something went wrong. Please try again.";
+    statusEl.className = "waitlist-status err";
+  } finally {
+    button.disabled = false;
+  }
+});

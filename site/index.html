@@ -125,6 +125,21 @@
         </div>
       </div>
     </section>
+
+    <section id="waitlist" class="section section-alt">
+      <div class="wrap waitlist">
+        <h2>Join the waitlist</h2>
+        <p class="section-lede">Be first to hear when Ohmwood is ready to download.</p>
+        <form id="waitlist-form" class="waitlist-form" novalidate>
+          <input type="text" name="name" placeholder="Your name (optional)" autocomplete="name" aria-label="Name" />
+          <input type="email" name="email" placeholder="you@email.com" autocomplete="email" aria-label="Email" required />
+          <!-- Honeypot: hidden from people, bots fill it in -->
+          <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button type="submit" class="btn btn-primary">Join the waitlist</button>
+        </form>
+        <p id="waitlist-status" class="waitlist-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">

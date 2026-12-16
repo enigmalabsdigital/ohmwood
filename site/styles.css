@@ -150,6 +150,21 @@ h2 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -0.01em; }
 .dl p { color: var(--dim); margin: 8px 0 0; }
 .dl .formats { color: var(--text); font-weight: 600; margin-bottom: 22px; }
 
+/* Waitlist */
+.waitlist { text-align: center; }
+.waitlist-form { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 28px auto 0; max-width: 680px; }
+.waitlist-form input {
+  flex: 1 1 200px; min-width: 0; padding: 13px 16px; border-radius: 10px; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); outline: none;
+}
+.waitlist-form input:focus { border-color: var(--accent); }
+.waitlist-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.waitlist-form button { flex: none; border: 0; font: inherit; font-weight: 600; }
+.waitlist-form button:disabled { opacity: 0.6; cursor: default; transform: none; }
+.waitlist-status { min-height: 1.6em; margin: 14px 0 0; color: var(--dim); }
+.waitlist-status.ok { color: #9fd49a; }
+.waitlist-status.err { color: #f0a08a; }
+
 /* Footer */
 .footer { border-top: 1px solid rgba(255, 255, 255, 0.06); padding: 32px 0; color: var(--dim); font-size: 14px; }
 .footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
