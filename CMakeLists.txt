@@ -41,11 +41,16 @@ endif()
 
 juce_add_plugin(Ohmwood
     ${OHMWOOD_VST3_COPY_ARGS}
-    COMPANY_NAME "Ohmwood"
+    COMPANY_NAME "Enigma Labs"
+    COMPANY_WEBSITE "https://www.enigma-labs.com"
+    COMPANY_EMAIL "info@enigma-labs.com"
+    COMPANY_COPYRIGHT "Enigma Labs"
     PLUGIN_MANUFACTURER_CODE Ohwd
     PLUGIN_CODE Ohm1
     FORMATS ${OHMWOOD_FORMATS}
-    PRODUCT_NAME "Ohmwood"
+    PRODUCT_NAME "Ohmwood-EnigmaLabs"
+    PLUGIN_NAME "Ohmwood"
+    DESCRIPTION "Ohmwood polyphonic synthesizer by Enigma Labs"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE
@@ -53,7 +58,7 @@ juce_add_plugin(Ohmwood
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
-    BUNDLE_ID com.ohmwood.synth
+    BUNDLE_ID com.enigmalabs.ohmwood
     COPY_PLUGIN_AFTER_BUILD ${OHMWOOD_COPY}
     NEEDS_WEB_BROWSER FALSE
     NEEDS_CURL FALSE)

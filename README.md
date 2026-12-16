@@ -21,7 +21,7 @@ ctest --test-dir build -C Release   # DSP tests
 JUCE comes from `/Applications/JUCE` if present (or `-DOHMWOOD_JUCE_DIR=...`); otherwise
 CMake downloads JUCE 9.0.1. On macOS the AU and VST3 are copied into
 `~/Library/Audio/Plug-Ins` after each build. On Windows, copy
-`build/Ohmwood_artefacts/Release/VST3/Ohmwood.vst3` into `C:\Program Files\Common Files\VST3`.
+`build/Ohmwood_artefacts/Release/VST3/Ohmwood-EnigmaLabs.vst3` into `C:\Program Files\Common Files\VST3`.
 
 The GitHub Actions workflow builds macOS (universal) and Windows on every push and uploads
 the plugins as artifacts.
