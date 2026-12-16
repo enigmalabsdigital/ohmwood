@@ -31,7 +31,16 @@ else()
     set(OHMWOOD_COPY FALSE)   # Program Files needs admin rights; copy the .vst3 by hand
 endif()
 
+# Optional: where the VST3 gets copied after a build (e.g. /Library/Audio/Plug-Ins/VST3
+# when ~/Library/Audio/Plug-Ins/VST3 isn't writable). Empty = JUCE's default.
+set(OHMWOOD_VST3_COPY_DIR "" CACHE PATH "Folder the VST3 is copied into after building")
+set(OHMWOOD_VST3_COPY_ARGS)
+if(OHMWOOD_VST3_COPY_DIR)
+    set(OHMWOOD_VST3_COPY_ARGS VST3_COPY_DIR "${OHMWOOD_VST3_COPY_DIR}")
+endif()
+
 juce_add_plugin(Ohmwood
+    ${OHMWOOD_VST3_COPY_ARGS}
     COMPANY_NAME "Ohmwood"
     PLUGIN_MANUFACTURER_CODE Ohwd
     PLUGIN_CODE Ohm1

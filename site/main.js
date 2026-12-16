@@ -104,6 +104,16 @@ document.querySelectorAll("[data-download]").forEach((a) => {
   a.removeAttribute("aria-disabled");
 });
 
+// Until a download is live, clicking its card takes you to the top of the waitlist.
+document.querySelectorAll(".dl").forEach((card) => {
+  const link = card.querySelector("[data-download]");
+  if (link && !link.classList.contains("is-disabled")) return;
+  card.classList.add("to-waitlist");
+  card.addEventListener("click", () => {
+    document.getElementById("waitlist").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  });
+});
+
 // Waitlist: goes to the Enigma Labs newsletter as a "Plugins & Templates" subscriber, interest "ohmwood".
 const WAITLIST_URL = "https://www.enigma-labs.com/api/newsletter/subscribe";
 const form = document.getElementById("waitlist-form");
