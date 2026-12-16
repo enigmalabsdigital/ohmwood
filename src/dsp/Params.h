@@ -1,6 +1,7 @@
 #pragma once
 // Everything the engine needs from the parameter set, as plain values.
 
+#include "Lfo.h"
 #include "Oscillator.h"
 
 namespace ohm {
@@ -45,6 +46,25 @@ struct EngineParams {
     float bendRange = 2.0f;    // semitones
     float tune = 0.0f;         // semitones
     float masterGain = 0.5f;   // linear
+
+    // LFO (shared by all voices)
+    LfoShape lfoShape = LfoShape::Sine;
+    float lfo2Rate = 5.0f;     // Hz, when not synced
+    bool lfoSync = false;
+    int lfoDivision = 8;       // index into kDivisionNames
+    float lfoPitch = 0.0f;     // 0..1 (squared, up to 12 semitones)
+    float lfoFilter = 0.0f;    // 0..1 (up to 4 octaves)
+    float lfoAmp = 0.0f;       // 0..1 tremolo depth
+    float lfoFade = 0.0f;      // seconds for the LFO to fade in after each note
+
+    // Effects
+    float chorusMix = 0.0f, chorusRate = 0.6f, chorusDepth = 0.5f;
+    float delayMix = 0.0f, delayTime = 0.375f; // seconds, when not synced
+    bool delaySync = true;
+    int delayDivision = 9;     // 1/8 dotted
+    float delayFeedback = 0.35f, delayTone = 0.6f;
+    bool delayPingPong = true;
+    float reverbMix = 0.0f, reverbSize = 0.5f, reverbDamp = 0.4f;
 };
 
 } // namespace ohm

@@ -76,3 +76,23 @@ enable_testing()
 add_executable(ohmwood_dsp_tests tests/dsp_tests.cpp)
 target_include_directories(ohmwood_dsp_tests PRIVATE src)
 add_test(NAME dsp COMMAND ohmwood_dsp_tests)
+
+# Optional: renders the panel to a PNG (for the website and UI work).
+#   cmake -B build -DOHMWOOD_TOOLS=ON && cmake --build build --target OhmwoodSnapshot
+option(OHMWOOD_TOOLS "Build developer tools (panel snapshot)" OFF)
+if(OHMWOOD_TOOLS)
+    juce_add_console_app(OhmwoodSnapshot PRODUCT_NAME "OhmwoodSnapshot")
+    target_sources(OhmwoodSnapshot PRIVATE
+        tools/snapshot.cpp
+        src/plugin/Parameters.cpp
+        src/plugin/Presets.cpp
+        src/plugin/PluginProcessor.cpp
+        src/plugin/PluginEditor.cpp)
+    target_include_directories(OhmwoodSnapshot PRIVATE src)
+    target_compile_definitions(OhmwoodSnapshot PRIVATE
+        JucePlugin_Name="Ohmwood"
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_DISPLAY_SPLASH_SCREEN=0)
+    target_link_libraries(OhmwoodSnapshot PRIVATE juce::juce_audio_utils juce::juce_recommended_config_flags)
+endif()

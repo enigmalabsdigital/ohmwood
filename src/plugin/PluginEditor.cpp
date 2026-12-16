@@ -62,6 +62,29 @@ void LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, boo
     g.drawText(b.getButtonText(), area.withTrimmedLeft(4.0f), juce::Justification::centredLeft);
 }
 
+void LookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool, int, int, int, int, juce::ComboBox& box) {
+    const auto r = juce::Rectangle<int>(0, 0, width, height).toFloat().reduced(0.5f);
+    g.setColour(colours::knob);
+    g.fillRoundedRectangle(r, 4.0f);
+    g.setColour(box.hasKeyboardFocus(false) || box.isMouseOver(true) ? colours::accent.withAlpha(0.7f) : colours::border);
+    g.drawRoundedRectangle(r, 4.0f, 1.0f);
+    juce::Path arrow;
+    const float ax = (float) width - 14.0f, ay = (float) height * 0.5f;
+    arrow.startNewSubPath(ax - 4.0f, ay - 2.0f);
+    arrow.lineTo(ax, ay + 2.0f);
+    arrow.lineTo(ax + 4.0f, ay - 2.0f);
+    g.setColour(colours::accent);
+    g.strokePath(arrow, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+}
+
+void LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour&, bool highlighted, bool down) {
+    const auto r = b.getLocalBounds().toFloat().reduced(0.5f);
+    g.setColour(down ? colours::accent.withAlpha(0.35f) : colours::knob);
+    g.fillRoundedRectangle(r, 4.0f);
+    g.setColour(highlighted ? colours::accent.withAlpha(0.7f) : colours::border);
+    g.drawRoundedRectangle(r, 4.0f, 1.0f);
+}
+
 static void styleLabel(juce::Label& l, const juce::String& text) {
     l.setText(text, juce::dontSendNotification);
     l.setJustificationType(juce::Justification::centred);
@@ -84,9 +107,13 @@ Knob::Knob(juce::AudioProcessorValueTreeState& s, const juce::String& id, const 
 }
 
 void Knob::resized() {
-    auto r = getLocalBounds();
-    label.setBounds(r.removeFromTop(15));
-    slider.setBounds(r);
+    const auto r = getLocalBounds();
+    const int d = juce::jmax(16, juce::jmin(diameter, r.getWidth() - 4, r.getHeight() - 31));
+    const int total = 15 + d + 16;
+    const int y = (r.getHeight() - total) / 2;
+    label.setBounds(0, y, r.getWidth(), 15);
+    const int w = juce::jmax(d, juce::jmin(r.getWidth(), 76));
+    slider.setBounds((r.getWidth() - w) / 2, y + 15, w, d + 16);
 }
 
 Choice::Choice(juce::AudioProcessorValueTreeState& s, const juce::String& id, const juce::String& name) {
@@ -98,8 +125,9 @@ Choice::Choice(juce::AudioProcessorValueTreeState& s, const juce::String& id, co
 }
 
 void Choice::resized() {
-    auto r = getLocalBounds();
+    auto r = getLocalBounds().withSizeKeepingCentre(getWidth(), juce::jmin(getHeight(), 41));
     label.setBounds(r.removeFromTop(15));
+    r.removeFromTop(2);
     box.setBounds(r.removeFromTop(24));
 }
 
@@ -114,13 +142,36 @@ Switch::Switch(juce::AudioProcessorValueTreeState& s, const juce::String& id, co
 using namespace ohm;
 
 namespace {
-constexpr int kWidth = 1180, kHeight = 668, kCheek = 26, kTop = 52, kKeys = 84;
+constexpr int kCheek = 26, kTop = 54, kKeys = 84;
+constexpr int kBig = 70, kKnob = 58;
+} // namespace
+
+// ---------------------------------------------------------------- editor (scales the panel)
+
+OhmwoodEditor::OhmwoodEditor(OhmwoodProcessor& p) : AudioProcessorEditor(p), proc(p), panel(p) {
+    setLookAndFeel(&lnf);
+    addAndMakeVisible(panel);
+    const float s = juce::jlimit(0.6f, 2.0f, proc.uiScale); // read before the limits below resize us
+    setResizable(true, true);
+    setResizeLimits(OhmwoodPanel::kWidth * 6 / 10, OhmwoodPanel::kHeight * 6 / 10,
+                    OhmwoodPanel::kWidth * 2, OhmwoodPanel::kHeight * 2);
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio((double) OhmwoodPanel::kWidth / OhmwoodPanel::kHeight);
+    setSize(juce::roundToInt(OhmwoodPanel::kWidth * s), juce::roundToInt(OhmwoodPanel::kHeight * s));
 }
 
-OhmwoodEditor::OhmwoodEditor(OhmwoodProcessor& p)
-    : AudioProcessorEditor(p), proc(p), keyboard(p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard) {
-    setLookAndFeel(&lnf);
+OhmwoodEditor::~OhmwoodEditor() { setLookAndFeel(nullptr); }
 
+void OhmwoodEditor::resized() {
+    const float s = (float) getWidth() / (float) OhmwoodPanel::kWidth;
+    proc.uiScale = s;
+    panel.setBounds(0, 0, OhmwoodPanel::kWidth, OhmwoodPanel::kHeight);
+    panel.setTransform(juce::AffineTransform::scale(s));
+}
+
+// ---------------------------------------------------------------- panel
+
+OhmwoodPanel::OhmwoodPanel(OhmwoodProcessor& p)
+    : proc(p), keyboard(p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard) {
     for (int i = 0; i < 3; ++i) {
         const juce::String n(i + 1);
         choice(param::oscRange[i], "Range");
@@ -150,7 +201,7 @@ OhmwoodEditor::OhmwoodEditor(OhmwoodProcessor& p)
 
     knob(param::modMix, "Osc3 / Noise");
     knob(param::modAmount, "Amount");
-    knob(param::lfoRate, "LFO Rate");
+    knob(param::lfoRate, "Osc 3 Rate");
     toggle(param::osc3Lfo, "Osc 3 as LFO");
     toggle(param::modPitch, "To Pitch");
     toggle(param::modFilter, "To Filter");
@@ -163,6 +214,31 @@ OhmwoodEditor::OhmwoodEditor(OhmwoodProcessor& p)
     knob(param::bendRange, "Bend");
     knob(param::tune, "Tune");
     knob(param::master, "Volume");
+
+    choice(param::lfoShape, "Shape");
+    toggle(param::lfoSync, "Sync to Tempo");
+    knob(param::lfo2Rate, "Speed");
+    choice(param::lfoDivision, "Speed");
+    knob(param::lfoPitch, "Pitch");
+    knob(param::lfoFilter, "Filter");
+    knob(param::lfoAmp, "Volume");
+    knob(param::lfoFade, "Fade In");
+
+    knob(param::chorusRate, "Rate");
+    knob(param::chorusDepth, "Depth");
+    knob(param::chorusMix, "Mix");
+
+    knob(param::delayTime, "Time");
+    choice(param::delayDivision, "Time");
+    knob(param::delayFeedback, "Feedback");
+    knob(param::delayTone, "Tone");
+    knob(param::delayMix, "Mix");
+    toggle(param::delaySync, "Sync");
+    toggle(param::delayPingPong, "Ping-Pong");
+
+    knob(param::reverbSize, "Size");
+    knob(param::reverbDamp, "Damping");
+    knob(param::reverbMix, "Mix");
 
     presetBox.setJustificationType(juce::Justification::centred);
     presetBox.setTextWhenNothingSelected("Init");
@@ -183,56 +259,75 @@ OhmwoodEditor::OhmwoodEditor(OhmwoodProcessor& p)
     addAndMakeVisible(keyboard);
 
     setSize(kWidth, kHeight);
+    updateSyncVisibility();
     startTimerHz(10);
 }
 
-OhmwoodEditor::~OhmwoodEditor() { setLookAndFeel(nullptr); }
-
-void OhmwoodEditor::knob(const char* id, const juce::String& name) {
+void OhmwoodPanel::knob(const char* id, const juce::String& name) {
     auto c = std::make_unique<ui::Knob>(proc.state, id, name);
     addAndMakeVisible(*c);
     controls[id] = std::move(c);
 }
 
-void OhmwoodEditor::choice(const char* id, const juce::String& name) {
+void OhmwoodPanel::choice(const char* id, const juce::String& name) {
     auto c = std::make_unique<ui::Choice>(proc.state, id, name);
     addAndMakeVisible(*c);
     controls[id] = std::move(c);
 }
 
-void OhmwoodEditor::toggle(const char* id, const juce::String& name) {
+void OhmwoodPanel::toggle(const char* id, const juce::String& name) {
     auto c = std::make_unique<ui::Switch>(proc.state, id, name);
     addAndMakeVisible(*c);
     controls[id] = std::move(c);
 }
 
-// Spreads the given controls evenly across a row.
-void OhmwoodEditor::placeRow(juce::Rectangle<int> area, std::initializer_list<const char*> ids) {
-    const int w = area.getWidth() / static_cast<int>(ids.size());
-    for (const char* id : ids) {
-        auto cell = area.removeFromLeft(w);
-        if (auto it = controls.find(id); it != controls.end()) it->second->setBounds(cell.reduced(3, 0));
-    }
+void OhmwoodPanel::place(const char* id, juce::Rectangle<int> r, int diameter) {
+    auto it = controls.find(id);
+    if (it == controls.end()) return;
+    it->second->setBounds(r);
+    if (auto* k = dynamic_cast<ui::Knob*>(it->second.get())) k->setDiameter(diameter);
 }
 
-void OhmwoodEditor::resized() {
+// Spreads the given controls evenly across a row.
+void OhmwoodPanel::placeRow(juce::Rectangle<int> area, std::initializer_list<const char*> ids, int diameter) {
+    const int w = area.getWidth() / static_cast<int>(ids.size());
+    for (const char* id : ids) place(id, area.removeFromLeft(w).reduced(2, 0), diameter);
+}
+
+bool OhmwoodPanel::isOn(const char* id) const {
+    auto* v = proc.state.getRawParameterValue(id);
+    return v != nullptr && v->load() > 0.5f;
+}
+
+// Synced LFO / delay show a note-length menu in place of the free-running knob.
+void OhmwoodPanel::updateSyncVisibility() {
+    const bool lfoSynced = isOn(param::lfoSync), delaySynced = isOn(param::delaySync);
+    controls[param::lfo2Rate]->setVisible(!lfoSynced);
+    controls[param::lfoDivision]->setVisible(lfoSynced);
+    controls[param::delayTime]->setVisible(!delaySynced);
+    controls[param::delayDivision]->setVisible(delaySynced);
+}
+
+void OhmwoodPanel::resized() {
     sections.clear();
     auto body = getLocalBounds().reduced(kCheek, 0);
     body.removeFromTop(kTop);
     keyboard.setBounds(body.removeFromBottom(kKeys).reduced(4, 0).withTrimmedBottom(6));
     keyboard.setKeyWidth(keyboard.getWidth() / 36.0f);
-    body.reduce(8, 8);
+    body.reduce(8, 6);
 
-    auto row1 = body.removeFromTop(body.getHeight() * 56 / 100);
+    auto row1 = body.removeFromTop(276);
     body.removeFromTop(8);
-    auto row2 = body;
+    auto row2 = body.removeFromTop(196);
+    body.removeFromTop(8);
+    auto row3 = body;
 
     auto take = [](juce::Rectangle<int>& row, int w) {
         auto r = row.removeFromLeft(w);
         row.removeFromLeft(8);
         return r;
     };
-    auto inner = [](juce::Rectangle<int> r) { return r.withTrimmedTop(24).reduced(8, 6); };
+    auto inner = [](juce::Rectangle<int> r) { return r.withTrimmedTop(26).reduced(8, 4); };
 
     // Row 1: oscillators, mixer, filter, modulation.
     auto osc = take(row1, 330);
@@ -243,80 +338,115 @@ void OhmwoodEditor::resized() {
     sections.push_back({"MIXER", mix});
     sections.push_back({"FILTER", flt});
     sections.push_back({"MODULATION", mod});
-
     {
         auto a = inner(osc);
         const int rh = a.getHeight() / 3;
         for (int i = 0; i < 3; ++i) {
             auto r = a.removeFromTop(rh);
-            auto rangeCell = r.removeFromLeft(80);
-            auto waveCell = r.removeFromLeft(150);
-            controls[param::oscRange[i]]->setBounds(rangeCell.reduced(3, 0).withSizeKeepingCentre(rangeCell.getWidth() - 6, 40));
-            controls[param::oscWave[i]]->setBounds(waveCell.reduced(3, 0).withSizeKeepingCentre(waveCell.getWidth() - 6, 40));
-            controls[param::oscDetune[i]]->setBounds(r.reduced(3, 0));
+            place(param::oscRange[i], r.removeFromLeft(78).reduced(3, 0));
+            place(param::oscWave[i], r.removeFromLeft(140).reduced(3, 0));
+            place(param::oscDetune[i], r, 46);
         }
     }
     {
         auto a = inner(mix);
         auto top = a.removeFromTop(a.getHeight() / 2);
-        placeRow(top, {param::oscLevel[0], param::oscLevel[1]});
-        auto bottom = a;
-        placeRow(bottom.removeFromLeft(bottom.getWidth() / 2), {param::oscLevel[2]});
-        auto right = bottom;
-        controls[param::noiseLevel]->setBounds(right.removeFromTop(right.getHeight() * 62 / 100).reduced(3, 0));
-        controls[param::noiseColor]->setBounds(right.reduced(3, 0));
+        placeRow(top, {param::oscLevel[0], param::oscLevel[1]}, kKnob);
+        auto left = a.removeFromLeft(a.getWidth() / 2);
+        place(param::oscLevel[2], left.reduced(2, 0), kKnob);
+        place(param::noiseLevel, a.removeFromTop(a.getHeight() * 60 / 100), 42);
+        place(param::noiseColor, a.reduced(4, 0));
     }
     {
         auto a = inner(flt);
-        placeRow(a.removeFromTop(a.getHeight() / 2), {param::cutoff, param::resonance, param::drive});
-        placeRow(a, {param::filterEnvAmount, param::keyTrack, param::filterVelocity});
+        placeRow(a.removeFromTop(a.getHeight() / 2), {param::cutoff, param::resonance, param::drive}, kBig);
+        placeRow(a, {param::filterEnvAmount, param::keyTrack, param::filterVelocity}, kKnob);
     }
     {
         auto a = inner(mod);
-        placeRow(a.removeFromTop(a.getHeight() / 2), {param::modMix, param::modAmount, param::lfoRate});
-        a.removeFromTop(8);
-        const int h = 24;
+        placeRow(a.removeFromTop(a.getHeight() / 2), {param::modMix, param::modAmount, param::lfoRate}, kKnob);
+        a.removeFromTop(6);
         for (const char* id : {param::osc3Lfo, param::modPitch, param::modFilter}) {
-            controls[id]->setBounds(a.removeFromTop(h).reduced(16, 0));
+            place(id, a.removeFromTop(24).reduced(18, 0));
             a.removeFromTop(4);
         }
     }
 
     // Row 2: contours, voicing, output.
-    auto fenv = take(row2, 290);
-    auto aenv = take(row2, 340);
-    auto voice = take(row2, 340);
+    auto fenv = take(row2, 300);
+    auto aenv = take(row2, 360);
+    auto voice = take(row2, 318);
     auto out = row2;
     sections.push_back({"FILTER CONTOUR", fenv});
     sections.push_back({"LOUDNESS CONTOUR", aenv});
     sections.push_back({"VOICING", voice});
     sections.push_back({"OUTPUT", out});
-    placeRow(inner(fenv), {param::fAttack, param::fDecay, param::fSustain, param::fRelease});
-    placeRow(inner(aenv), {param::aAttack, param::aDecay, param::aSustain, param::aRelease, param::ampVelocity});
+    placeRow(inner(fenv), {param::fAttack, param::fDecay, param::fSustain, param::fRelease}, kKnob);
+    placeRow(inner(aenv), {param::aAttack, param::aDecay, param::aSustain, param::aRelease, param::ampVelocity}, kKnob);
     {
         auto a = inner(voice);
         auto left = a.removeFromLeft(96);
-        controls[param::mode]->setBounds(left.withSizeKeepingCentre(90, 40));
-        auto top = a.removeFromTop(a.getHeight() / 2);
-        placeRow(top, {param::voices, param::glide, param::unisonDetune});
-        placeRow(a, {param::drift, param::bendRange});
+        place(param::mode, left.removeFromTop(left.getHeight() / 2).reduced(4, 0));
+        place(param::voices, left, 50);
+        placeRow(a.removeFromTop(a.getHeight() / 2), {param::glide, param::unisonDetune}, 50);
+        placeRow(a, {param::drift, param::bendRange}, 50);
     }
-    placeRow(inner(out), {param::tune, param::master});
+    {
+        auto a = inner(out);
+        place(param::master, a.removeFromTop(a.getHeight() / 2), kKnob);
+        place(param::tune, a, 44);
+    }
+
+    // Row 3: LFO and effects.
+    auto lfo = take(row3, 404);
+    auto cho = take(row3, 196);
+    auto dly = take(row3, 290);
+    auto rev = row3;
+    sections.push_back({"LFO", lfo});
+    sections.push_back({"CHORUS", cho});
+    sections.push_back({"DELAY", dly});
+    sections.push_back({"REVERB", rev});
+    {
+        auto a = inner(lfo);
+        auto left = a.removeFromLeft(118);
+        place(param::lfoShape, left.removeFromTop(left.getHeight() / 2).reduced(4, 0));
+        place(param::lfoSync, left.withSizeKeepingCentre(left.getWidth() - 8, 24));
+        const int w = a.getWidth() / 5;
+        auto speed = a.removeFromLeft(w);
+        place(param::lfo2Rate, speed.reduced(2, 0), kKnob);
+        place(param::lfoDivision, speed.reduced(4, 0));
+        placeRow(a, {param::lfoPitch, param::lfoFilter, param::lfoAmp, param::lfoFade}, kKnob);
+    }
+    placeRow(inner(cho), {param::chorusRate, param::chorusDepth, param::chorusMix}, kKnob);
+    {
+        auto a = inner(dly);
+        auto toggles = a.removeFromBottom(24);
+        const int w = a.getWidth() / 4;
+        auto time = a.removeFromLeft(w);
+        place(param::delayTime, time.reduced(2, 0), kKnob);
+        place(param::delayDivision, time.reduced(3, 0));
+        placeRow(a, {param::delayFeedback, param::delayTone, param::delayMix}, kKnob);
+        place(param::delaySync, toggles.removeFromLeft(toggles.getWidth() / 2).reduced(10, 0));
+        place(param::delayPingPong, toggles.reduced(10, 0));
+    }
+    placeRow(inner(rev), {param::reverbSize, param::reverbDamp, param::reverbMix}, kKnob);
 
     // Preset bar.
-    auto bar = getLocalBounds().reduced(kCheek, 0).removeFromTop(kTop).reduced(10, 12);
+    auto bar = getLocalBounds().reduced(kCheek, 0).removeFromTop(kTop).reduced(10, 13);
     loadButton.setBounds(bar.removeFromRight(64));
     bar.removeFromRight(6);
     saveButton.setBounds(bar.removeFromRight(64));
-    auto mid = bar.withSizeKeepingCentre(320, bar.getHeight());
+    auto mid = bar.withSizeKeepingCentre(340, bar.getHeight());
     prevButton.setBounds(mid.removeFromLeft(30));
     nextButton.setBounds(mid.removeFromRight(30));
     presetBox.setBounds(mid.reduced(4, 0));
 }
 
-void OhmwoodEditor::paint(juce::Graphics& g) {
+void OhmwoodPanel::paint(juce::Graphics& g) {
     using namespace ui;
-    g.fillAll(colours::panel);
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff272b31), 0.0f, 0.0f, juce::Colour(0xff1d2024), 0.0f,
+                                           (float) getHeight(), false));
+    g.fillAll();
 
     // Wooden end cheeks.
     for (auto cheek : {getLocalBounds().removeFromLeft(kCheek), getLocalBounds().removeFromRight(kCheek)}) {
@@ -326,40 +456,52 @@ void OhmwoodEditor::paint(juce::Graphics& g) {
         g.setColour(juce::Colour(0x22000000));
         for (int yy = 7; yy < cheek.getHeight(); yy += 11)
             g.drawLine((float) cheek.getX(), (float) yy, (float) cheek.getRight(), (float) yy + 5.0f, 1.0f);
+        g.setColour(juce::Colour(0x33000000));
+        g.drawVerticalLine(cheek.getX() == 0 ? cheek.getRight() - 1 : cheek.getX(), 0.0f, (float) getHeight());
     }
 
     // Name.
     auto bar = getLocalBounds().reduced(kCheek, 0).removeFromTop(kTop).reduced(18, 0);
     g.setColour(colours::text);
     g.setFont(juce::FontOptions(26.0f, juce::Font::bold));
-    g.drawText("OHMWOOD", bar.removeFromLeft(200), juce::Justification::centredLeft);
+    g.drawText("OHMWOOD", bar.removeFromLeft(170), juce::Justification::centredLeft);
+    g.setColour(colours::dim);
+    g.setFont(juce::FontOptions(10.5f, juce::Font::bold));
+    g.drawText("POLYPHONIC SYNTHESIZER", bar.removeFromLeft(170).withTrimmedTop(6), juce::Justification::centredLeft);
     g.setColour(colours::accent);
-    g.fillRect(kCheek + 18, kTop - 8, 120, 2);
+    g.fillRect(kCheek + 18, kTop - 9, 120, 2);
 
     for (const auto& [title, r] : sections) {
-        g.setColour(colours::section);
-        g.fillRoundedRectangle(r.toFloat(), 6.0f);
+        const auto rf = r.toFloat();
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff30353c), 0.0f, rf.getY(), colours::section, 0.0f,
+                                               rf.getBottom(), false));
+        g.fillRoundedRectangle(rf, 6.0f);
+        g.setColour(juce::Colour(0x14ffffff));
+        g.drawHorizontalLine(r.getY() + 1, rf.getX() + 6.0f, rf.getRight() - 6.0f);
         g.setColour(colours::border);
-        g.drawRoundedRectangle(r.toFloat().reduced(0.5f), 6.0f, 1.0f);
+        g.drawRoundedRectangle(rf.reduced(0.5f), 6.0f, 1.0f);
         g.setColour(colours::accent);
+        g.fillRoundedRectangle(rf.getX() + 10.0f, rf.getY() + 9.0f, 3.0f, 10.0f, 1.5f);
         g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
-        g.drawText(title, r.withHeight(24).reduced(10, 0), juce::Justification::centredLeft);
+        g.drawText(title, r.withHeight(28).withTrimmedLeft(19), juce::Justification::centredLeft);
     }
 }
 
-// Keeps the preset name in sync when the host changes program or restores state.
-void OhmwoodEditor::timerCallback() {
+// Keeps the preset name in sync when the host changes program or restores state,
+// and swaps the synced/free controls.
+void OhmwoodPanel::timerCallback() {
     if (shownPreset != proc.presetName) {
         shownPreset = proc.presetName;
         presetBox.setText(shownPreset, juce::dontSendNotification);
     }
+    updateSyncVisibility();
 }
 
-juce::File OhmwoodEditor::presetFolder() {
+juce::File OhmwoodPanel::presetFolder() {
     return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Ohmwood").getChildFile("Presets");
 }
 
-void OhmwoodEditor::refreshPresetList() {
+void OhmwoodPanel::refreshPresetList() {
     presetBox.clear(juce::dontSendNotification);
     const auto& factory = factoryPresets();
     presetBox.addSectionHeading("Factory");
@@ -374,7 +516,7 @@ void OhmwoodEditor::refreshPresetList() {
     shownPreset = proc.presetName;
 }
 
-void OhmwoodEditor::choosePreset(int itemId) {
+void OhmwoodPanel::choosePreset(int itemId) {
     if (itemId >= 1000) {
         if (itemId - 1000 < userPresets.size()) loadPresetFile(userPresets[itemId - 1000]);
     } else {
@@ -384,7 +526,7 @@ void OhmwoodEditor::choosePreset(int itemId) {
     shownPreset = proc.presetName;
 }
 
-void OhmwoodEditor::stepPreset(int delta) {
+void OhmwoodPanel::stepPreset(int delta) {
     const int count = static_cast<int>(factoryPresets().size()) + userPresets.size();
     int index = -1; // position in factory+user order
     for (int i = 0; i < presetBox.getNumItems(); ++i)
@@ -393,7 +535,7 @@ void OhmwoodEditor::stepPreset(int delta) {
     choosePreset(presetBox.getItemId(index));
 }
 
-void OhmwoodEditor::savePreset() {
+void OhmwoodPanel::savePreset() {
     presetFolder().createDirectory();
     chooser = std::make_unique<juce::FileChooser>("Save preset", presetFolder().getChildFile(proc.presetName + ".ohmwood"), "*.ohmwood");
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
@@ -410,7 +552,7 @@ void OhmwoodEditor::savePreset() {
                          });
 }
 
-void OhmwoodEditor::loadPreset() {
+void OhmwoodPanel::loadPreset() {
     presetFolder().createDirectory();
     chooser = std::make_unique<juce::FileChooser>("Load preset", presetFolder(), "*.ohmwood");
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
@@ -419,7 +561,7 @@ void OhmwoodEditor::loadPreset() {
                          });
 }
 
-void OhmwoodEditor::loadPresetFile(const juce::File& f) {
+void OhmwoodPanel::loadPresetFile(const juce::File& f) {
     auto xml = juce::XmlDocument::parse(f);
     if (xml == nullptr || !xml->hasTagName(proc.state.state.getType())) {
         juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Ohmwood",

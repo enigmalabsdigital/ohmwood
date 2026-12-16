@@ -42,6 +42,9 @@ void OhmwoodProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     buffer.clear();
     keyboardState.processNextMidiBuffer(midi, 0, n, true);
     engine.setParams(reader.read());
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+            if (auto bpm = pos->getBpm()) engine.setTempo(*bpm);
 
     if (scratch.getNumSamples() < n) scratch.setSize(2, n, false, false, true); // host sent a bigger block
     float* L = scratch.getWritePointer(0);
@@ -82,6 +85,7 @@ const juce::String OhmwoodProcessor::getProgramName(int index) {
 void OhmwoodProcessor::getStateInformation(juce::MemoryBlock& destData) {
     auto s = state.copyState();
     s.setProperty("presetName", presetName, nullptr);
+    s.setProperty("uiScale", uiScale, nullptr);
     if (auto xml = s.createXml()) copyXmlToBinary(*xml, destData);
 }
 
@@ -90,6 +94,7 @@ void OhmwoodProcessor::setStateInformation(const void* data, int sizeInBytes) {
         if (xml->hasTagName(state.state.getType())) {
             auto s = juce::ValueTree::fromXml(*xml);
             presetName = s.getProperty("presetName", "Init").toString();
+            uiScale = static_cast<float>(s.getProperty("uiScale", 1.0));
             state.replaceState(s);
         }
 }

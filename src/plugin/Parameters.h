@@ -41,6 +41,27 @@ inline constexpr const char* drift = "drift";
 inline constexpr const char* bendRange = "bendRange";
 inline constexpr const char* tune = "tune";
 inline constexpr const char* master = "master";
+inline constexpr const char* lfoShape = "lfoShape";
+inline constexpr const char* lfo2Rate = "lfo2Rate";
+inline constexpr const char* lfoSync = "lfoSync";
+inline constexpr const char* lfoDivision = "lfoDivision";
+inline constexpr const char* lfoPitch = "lfoPitch";
+inline constexpr const char* lfoFilter = "lfoFilter";
+inline constexpr const char* lfoAmp = "lfoAmp";
+inline constexpr const char* lfoFade = "lfoFade";
+inline constexpr const char* chorusMix = "chorusMix";
+inline constexpr const char* chorusRate = "chorusRate";
+inline constexpr const char* chorusDepth = "chorusDepth";
+inline constexpr const char* delayMix = "delayMix";
+inline constexpr const char* delayTime = "delayTime";
+inline constexpr const char* delaySync = "delaySync";
+inline constexpr const char* delayDivision = "delayDivision";
+inline constexpr const char* delayFeedback = "delayFeedback";
+inline constexpr const char* delayTone = "delayTone";
+inline constexpr const char* delayPingPong = "delayPingPong";
+inline constexpr const char* reverbMix = "reverbMix";
+inline constexpr const char* reverbSize = "reverbSize";
+inline constexpr const char* reverbDamp = "reverbDamp";
 
 juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
@@ -57,6 +78,8 @@ private:
     std::atomic<float> *noiseLvl, *noiseCol, *cut, *res, *drv, *envAmt, *key, *fVel, *fa, *fd, *fs, *fr,
         *aa, *ad, *as, *ar, *aVel, *mMix, *mAmt, *mPitch, *mFilter, *lfoMode, *lfo, *gl, *vox, *md, *uni, *dr,
         *bend, *tn, *mst;
+    std::atomic<float> *lShape, *lRate, *lSync, *lDiv, *lPitch, *lFilter, *lAmp, *lFade, *chMix, *chRate, *chDepth,
+        *dMix, *dTime, *dSync, *dDiv, *dFb, *dTone, *dPing, *rvMix, *rvSize, *rvDamp;
 };
 
 } // namespace ohm::param

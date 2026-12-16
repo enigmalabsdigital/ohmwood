@@ -22,18 +22,24 @@ public:
     void drawRotarySlider(juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end,
                           juce::Slider&) override;
     void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool highlighted, bool down) override;
+    void drawComboBox(juce::Graphics&, int width, int height, bool down, int bx, int by, int bw, int bh,
+                      juce::ComboBox&) override;
+    void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool highlighted, bool down) override;
 };
 
 // Rotary knob with its name above and value below, attached to one parameter.
+// The knob keeps a fixed diameter and the group sits centred in whatever cell it gets.
 class Knob : public juce::Component {
 public:
     Knob(juce::AudioProcessorValueTreeState& s, const juce::String& id, const juce::String& name);
     void resized() override;
+    void setDiameter(int d) { diameter = d; resized(); }
 
 private:
     juce::Slider slider;
     juce::Label label;
     juce::AudioProcessorValueTreeState::SliderAttachment attachment;
+    int diameter = 48;
 };
 
 class Choice : public juce::Component {
@@ -59,10 +65,12 @@ private:
 
 } // namespace ohm::ui
 
-class OhmwoodEditor : public juce::AudioProcessorEditor, private juce::Timer {
+// The whole front panel, laid out at its native size. The editor scales it to the window.
+class OhmwoodPanel : public juce::Component, private juce::Timer {
 public:
-    explicit OhmwoodEditor(OhmwoodProcessor&);
-    ~OhmwoodEditor() override;
+    static constexpr int kWidth = 1180, kHeight = 878;
+
+    explicit OhmwoodPanel(OhmwoodProcessor&);
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -72,7 +80,10 @@ private:
     void knob(const char* id, const juce::String& name);
     void choice(const char* id, const juce::String& name);
     void toggle(const char* id, const juce::String& name);
-    void placeRow(juce::Rectangle<int> area, std::initializer_list<const char*> ids);
+    void placeRow(juce::Rectangle<int> area, std::initializer_list<const char*> ids, int diameter = 48);
+    void place(const char* id, juce::Rectangle<int> r, int diameter = 48);
+    void updateSyncVisibility();
+    bool isOn(const char* id) const;
 
     void refreshPresetList();
     void choosePreset(int itemId);
@@ -83,7 +94,6 @@ private:
     static juce::File presetFolder();
 
     OhmwoodProcessor& proc;
-    ohm::ui::LookAndFeel lnf;
     std::map<juce::String, std::unique_ptr<juce::Component>> controls;
     std::vector<std::pair<juce::String, juce::Rectangle<int>>> sections;
 
@@ -94,6 +104,22 @@ private:
     juce::String shownPreset;
 
     juce::MidiKeyboardComponent keyboard;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OhmwoodPanel)
+};
+
+class OhmwoodEditor : public juce::AudioProcessorEditor {
+public:
+    explicit OhmwoodEditor(OhmwoodProcessor&);
+    ~OhmwoodEditor() override;
+
+    void paint(juce::Graphics& g) override { g.fillAll(ohm::ui::colours::panel); }
+    void resized() override;
+
+private:
+    OhmwoodProcessor& proc;
+    ohm::ui::LookAndFeel lnf;
+    OhmwoodPanel panel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OhmwoodEditor)
 };

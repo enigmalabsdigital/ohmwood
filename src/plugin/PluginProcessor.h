@@ -10,6 +10,7 @@ public:
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
+    void reset() override { engine.reset(); }
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using AudioProcessor::processBlock;
@@ -21,7 +22,7 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 8.0; } // delay and reverb tails
 
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentProgram; }
@@ -35,6 +36,7 @@ public:
     juce::AudioProcessorValueTreeState state;
     juce::MidiKeyboardState keyboardState;
     juce::String presetName { "Init" };   // shown in the editor; saved with the state
+    float uiScale = 1.0f;                 // editor window size, saved with the state
 
 private:
     void handleMidi(const juce::MidiMessage& m);

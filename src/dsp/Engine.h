@@ -3,6 +3,8 @@
 // mod wheel, 2x oversampled rendering and decimation back to the host rate.
 
 #include "Decimator.h"
+#include "Effects.h"
+#include "Lfo.h"
 #include "Params.h"
 #include "Voice.h"
 
@@ -17,7 +19,13 @@ public:
 
     void prepare(double sampleRate, int maxBlockSize) {
         maxBlock = std::max(1, maxBlockSize);
-        const float osRate = static_cast<float>(sampleRate) * 2.0f;
+        hostRate = static_cast<float>(sampleRate);
+        const float osRate = hostRate * 2.0f;
+        lfoBuf.assign(static_cast<size_t>(maxBlock) * 2, 0.0f);
+        lfo.reset();
+        chorus.prepare(hostRate);
+        delay.prepare(hostRate);
+        reverb.prepare(hostRate);
         for (int i = 0; i < kMaxVoices; ++i) voices[i].prepare(osRate, 0x1234567u + 7919u * static_cast<uint32_t>(i + 1));
         osL.assign(static_cast<size_t>(maxBlock) * 2, 0.0f);
         osR.assign(static_cast<size_t>(maxBlock) * 2, 0.0f);
@@ -99,6 +107,8 @@ public:
 
     void setPitchBend(float normalized) { bend = std::clamp(normalized, -1.0f, 1.0f); }
     void setModWheel(float value) { wheel = std::clamp(value, 0.0f, 1.0f); }
+    // Host tempo, for synced LFO and delay.
+    void setTempo(double bpm) { if (bpm > 1.0) tempo = static_cast<float>(bpm); }
 
     void allNotesOff() {
         held.clear();
@@ -109,6 +119,14 @@ public:
     void killAll() {
         held.clear();
         for (auto& v : voices) { v.keyDown = false; v.kill(); }
+    }
+
+    // Clears effect tails too (e.g. when the host stops and resets).
+    void reset() {
+        killAll();
+        chorus.reset();
+        delay.reset();
+        reverb.reset();
     }
 
     void render(float* L, float* R, int n) {
@@ -167,7 +185,9 @@ private:
         std::fill_n(osR.data(), on, 0.0f);
         const float bendSemis = bend * params.bendRange;
         const float voiceGain = params.mode == Mode::Unison ? 1.0f / std::sqrt(static_cast<float>(params.voices)) : 1.0f;
-        for (auto& v : voices) v.render(osL.data(), osR.data(), on, params, bendSemis, wheel, voiceGain);
+        const float lfoHz = params.lfoSync ? tempo / 60.0f / divisionBeats(params.lfoDivision) : params.lfo2Rate;
+        for (int i = 0; i < on; ++i) lfoBuf[static_cast<size_t>(i)] = lfo.process(lfoHz, hostRate * 2.0f, params.lfoShape);
+        for (auto& v : voices) v.render(osL.data(), osR.data(), on, params, bendSemis, wheel, voiceGain, lfoBuf.data());
         decL.process(osL.data(), L, n);
         decR.process(osR.data(), R, n);
         for (int i = 0; i < n; ++i) {
@@ -175,11 +195,20 @@ private:
             L[i] *= gainSm;
             R[i] *= gainSm;
         }
+        chorus.process(L, R, n, params.chorusRate, params.chorusDepth, params.chorusMix);
+        const float delayS = params.delaySync ? divisionBeats(params.delayDivision) * 60.0f / tempo : params.delayTime;
+        delay.process(L, R, n, delayS, params.delayFeedback, params.delayTone, params.delayPingPong, params.delayMix);
+        reverb.process(L, R, n, params.reverbSize, params.reverbDamp, params.reverbMix);
     }
 
     Voice voices[kMaxVoices];
     EngineParams params;
-    std::vector<float> osL, osR;
+    std::vector<float> osL, osR, lfoBuf;
+    Lfo lfo;
+    Chorus chorus;
+    StereoDelay delay;
+    Reverb reverb;
+    float hostRate = 48000.0f, tempo = 120.0f;
     Decimator decL, decR;
     std::vector<int> held;   // mono/unison note stack, last = sounding
     int maxBlock = 512;

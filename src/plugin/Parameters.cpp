@@ -90,6 +90,40 @@ juce::AudioProcessorValueTreeState::ParameterLayout createLayout() {
                                      juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtSemi)));
     layout.add(std::make_unique<APF>(juce::ParameterID{master, 1}, "Master", Range(-48.0f, 6.0f), -6.0f,
                                      juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtDb)));
+
+    juce::StringArray divisions;
+    for (auto* d : kDivisionNames) divisions.add(d);
+
+    // LFO
+    layout.add(std::make_unique<APC>(juce::ParameterID{lfoShape, 1}, "LFO Shape",
+                                     juce::StringArray{"Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H"}, 0));
+    layout.add(std::make_unique<APF>(juce::ParameterID{lfo2Rate, 1}, "LFO Speed", skewed(0.05f, 30.0f, 3.0f), 5.0f,
+                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtHz)));
+    layout.add(std::make_unique<APB>(juce::ParameterID{lfoSync, 1}, "LFO Sync", false));
+    layout.add(std::make_unique<APC>(juce::ParameterID{lfoDivision, 1}, "LFO Division", divisions, 8));
+    layout.add(pct(lfoPitch, "LFO to Pitch", 0.0f));
+    layout.add(pct(lfoFilter, "LFO to Filter", 0.0f));
+    layout.add(pct(lfoAmp, "LFO to Amp", 0.0f));
+    layout.add(std::make_unique<APF>(juce::ParameterID{lfoFade, 1}, "LFO Fade In", skewed(0.0f, 5.0f, 0.8f), 0.0f,
+                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtTime)));
+
+    // Effects
+    layout.add(pct(chorusMix, "Chorus Mix", 0.0f));
+    layout.add(std::make_unique<APF>(juce::ParameterID{chorusRate, 1}, "Chorus Rate", skewed(0.05f, 5.0f, 0.8f), 0.6f,
+                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtHz)));
+    layout.add(pct(chorusDepth, "Chorus Depth", 0.5f));
+    layout.add(pct(delayMix, "Delay Mix", 0.0f));
+    layout.add(std::make_unique<APF>(juce::ParameterID{delayTime, 1}, "Delay Time", skewed(0.01f, 2.0f, 0.4f), 0.375f,
+                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtTime)));
+    layout.add(std::make_unique<APB>(juce::ParameterID{delaySync, 1}, "Delay Sync", true));
+    layout.add(std::make_unique<APC>(juce::ParameterID{delayDivision, 1}, "Delay Division", divisions, 9));
+    layout.add(std::make_unique<APF>(juce::ParameterID{delayFeedback, 1}, "Delay Feedback", Range(0.0f, 0.95f), 0.35f,
+                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction(fmtPct)));
+    layout.add(pct(delayTone, "Delay Tone", 0.6f));
+    layout.add(std::make_unique<APB>(juce::ParameterID{delayPingPong, 1}, "Delay Ping-Pong", true));
+    layout.add(pct(reverbMix, "Reverb Mix", 0.0f));
+    layout.add(pct(reverbSize, "Reverb Size", 0.5f));
+    layout.add(pct(reverbDamp, "Reverb Damping", 0.4f));
     return layout;
 }
 
@@ -109,6 +143,12 @@ Reader::Reader(juce::AudioProcessorValueTreeState& state) : s(state) {
     lfoMode = get(osc3Lfo); lfo = get(lfoRate);
     gl = get(glide); vox = get(voices); md = get(mode); uni = get(unisonDetune); dr = get(drift);
     bend = get(bendRange); tn = get(tune); mst = get(master);
+    lShape = get(lfoShape); lRate = get(lfo2Rate); lSync = get(lfoSync); lDiv = get(lfoDivision);
+    lPitch = get(lfoPitch); lFilter = get(lfoFilter); lAmp = get(lfoAmp); lFade = get(lfoFade);
+    chMix = get(chorusMix); chRate = get(chorusRate); chDepth = get(chorusDepth);
+    dMix = get(delayMix); dTime = get(delayTime); dSync = get(delaySync); dDiv = get(delayDivision);
+    dFb = get(delayFeedback); dTone = get(delayTone); dPing = get(delayPingPong);
+    rvMix = get(reverbMix); rvSize = get(reverbSize); rvDamp = get(reverbDamp);
 }
 
 std::atomic<float>* Reader::get(const char* id) const {
@@ -150,6 +190,28 @@ EngineParams Reader::read() const {
     p.bendRange = bend->load();
     p.tune = tn->load();
     p.masterGain = mst->load() <= -47.9f ? 0.0f : juce::Decibels::decibelsToGain(mst->load());
+
+    p.lfoShape = static_cast<LfoShape>(juce::roundToInt(lShape->load()));
+    p.lfo2Rate = lRate->load();
+    p.lfoSync = lSync->load() > 0.5f;
+    p.lfoDivision = juce::roundToInt(lDiv->load());
+    p.lfoPitch = lPitch->load();
+    p.lfoFilter = lFilter->load();
+    p.lfoAmp = lAmp->load();
+    p.lfoFade = lFade->load();
+    p.chorusMix = chMix->load();
+    p.chorusRate = chRate->load();
+    p.chorusDepth = chDepth->load();
+    p.delayMix = dMix->load();
+    p.delayTime = dTime->load();
+    p.delaySync = dSync->load() > 0.5f;
+    p.delayDivision = juce::roundToInt(dDiv->load());
+    p.delayFeedback = dFb->load();
+    p.delayTone = dTone->load();
+    p.delayPingPong = dPing->load() > 0.5f;
+    p.reverbMix = rvMix->load();
+    p.reverbSize = rvSize->load();
+    p.reverbDamp = rvDamp->load();
     return p;
 }
 

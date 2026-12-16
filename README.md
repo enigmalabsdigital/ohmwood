@@ -2,7 +2,9 @@
 
 A polyphonic analog-style synthesizer: three oscillators, noise, a 4-pole ladder filter,
 filter and loudness contours, glide, and oscillator-3/noise modulation, in up to 16 voices
-(Poly, Mono legato, or Unison). Built with JUCE and C++20.
+(Poly, Mono legato, or Unison). A tempo-syncable LFO (6 shapes, to pitch, filter and volume,
+with fade-in) and chorus, ping-pong delay and reverb effects. The window is resizable.
+Built with JUCE and C++20.
 
 Formats: VST3 and Standalone on macOS and Windows, plus AU on macOS.
 
@@ -27,8 +29,11 @@ the plugins as artifacts.
 ## Layout
 
 - `src/dsp/` — the sound engine, plain C++ with no JUCE dependency (oscillators, ladder
-  filter, envelopes, voice, polyphonic engine, 2x oversampling decimator).
+  filter, envelopes, LFO, voice, polyphonic engine, 2x oversampling decimator, effects).
 - `src/plugin/` — JUCE processor, parameters, factory presets, editor.
 - `tests/` — DSP tests.
+- `tools/snapshot.cpp` — renders the panel to a PNG without a host:
+  `cmake -B build -DOHMWOOD_TOOLS=ON && cmake --build build --target OhmwoodSnapshot`, then
+  `build/OhmwoodSnapshot_artefacts/Release/OhmwoodSnapshot panel.png [preset index] [scale]`.
 
 User presets are saved as `.ohmwood` files in `Documents/Ohmwood/Presets`.

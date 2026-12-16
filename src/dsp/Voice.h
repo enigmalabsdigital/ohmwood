@@ -37,6 +37,7 @@ public:
         detune = detuneSemis;
         pan = panPos;
         gated = true;
+        sinceOn = 0;
         filterEnv.gateOn();
         ampEnv.gateOn();
     }
@@ -64,7 +65,9 @@ public:
     float level() const { return ampEnv.value(); }
 
     // Adds n samples into L and R.
-    void render(float* L, float* R, int n, const EngineParams& p, float bendSemis, float wheel, float gain) {
+    // lfo: one LFO value (-1..1) per sample, shared by all voices.
+    void render(float* L, float* R, int n, const EngineParams& p, float bendSemis, float wheel, float gain,
+                const float* lfo) {
         if (!active()) return;
 
         filterEnv.set(p.fA, p.fD, p.fS, p.fR);
@@ -88,6 +91,9 @@ public:
         const float off0 = p.osc[0].octave * 12.0f + p.osc[0].detune;
         const float off1 = p.osc[1].octave * 12.0f + p.osc[1].detune;
         const float off2 = p.osc[2].octave * 12.0f + p.osc[2].detune;
+        const float lfoPitchSemis = p.lfoPitch * p.lfoPitch * 12.0f;
+        const float lfoFilterOct = p.lfoFilter * 4.0f;
+        const float fadeSamples = p.lfoFade * sr;
 
         for (int i = 0; i < n; ++i) {
             pitch = target + (pitch - target) * glideCoef;
@@ -102,7 +108,10 @@ public:
 
             const float fe = filterEnv.process();
             const float ae = ampEnv.process();
-            const float keyPitch = pitch + base;
+            const float fade = fadeSamples > 1.0f ? std::min(1.0f, static_cast<float>(sinceOn) / fadeSamples) : 1.0f;
+            if (sinceOn < 0x7fffffff) ++sinceOn;
+            const float lf = lfo[i] * fade;
+            const float keyPitch = pitch + base + lf * lfoPitchSemis;
 
             const float f3 = p.osc3Lfo ? p.lfoRate : noteToHz(keyPitch + off2 + driftVal[2] * driftDepth);
             const float o3 = osc[2].process(f3, sr, w2);
@@ -116,10 +125,11 @@ public:
             const float mix = 0.5f * (o1 * p.osc[0].level + o2 * p.osc[1].level + o3 * p.osc[2].level + nz * p.noiseLevel);
 
             const float cutOct = cutSm + p.filterEnvAmount * 6.0f * fe + p.keyTrack * (pitch - 60.0f) / 12.0f
-                                 + velCut + src * filterDepth;
+                                 + velCut + src * filterDepth + lf * lfoFilterOct;
             const float y = ladder.process(mix, std::exp2(cutOct), resSm, p.drive);
 
-            const float out = y * ae * velGain * gain;
+            const float trem = 1.0f - p.lfoAmp * fade * (0.5f - 0.5f * lfo[i]);
+            const float out = y * ae * velGain * gain * trem;
             L[i] += out * panL;
             R[i] += out * panR;
         }
@@ -147,6 +157,7 @@ private:
     bool smoothInit = false;
     float driftVal[3] = {0, 0, 0}, driftTarget[3] = {0, 0, 0};
     int driftCountdown = 0;
+    int sinceOn = 0;        // samples since the note started (for the LFO fade-in)
     uint32_t rng = 1;
 };
 

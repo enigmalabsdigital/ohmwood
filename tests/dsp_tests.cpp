@@ -1,6 +1,8 @@
 // DSP tests for Ohmwood's engine. Plain C++ (no JUCE); run with ctest or directly.
 
 #include "dsp/Decimator.h"
+#include "dsp/Effects.h"
+#include "dsp/Lfo.h"
 #include "dsp/Engine.h"
 #include "dsp/Envelope.h"
 #include "dsp/Ladder.h"
@@ -171,10 +173,98 @@ static void testEngine() {
     p.resonance = 1.0f; p.drive = 1.0f; p.cutoff = 20000.0f; p.filterEnvAmount = 1.0f;
     p.modAmount = 1.0f; p.modPitch = p.modFilter = true;
     p.masterGain = 2.0f;
+    p.lfoShape = ohm::LfoShape::SampleHold; p.lfo2Rate = 30.0f;
+    p.lfoPitch = p.lfoFilter = p.lfoAmp = 1.0f;
+    p.chorusMix = p.chorusDepth = 1.0f;
+    p.delayMix = 1.0f; p.delayFeedback = 0.95f; p.delaySync = false; p.delayTime = 0.01f;
+    p.reverbMix = 1.0f; p.reverbSize = 1.0f; p.reverbDamp = 0.0f;
     e.setParams(p);
     for (int n = 100; n < 116; ++n) e.noteOn(n, 1.0f);
     const float hot = renderRms(e, 48000);
-    CHECK(hot >= 0.0f && hot < 10.0f, "16 voices at full everything stay finite");
+    CHECK(hot >= 0.0f && hot < 10.0f, "16 voices at full everything (LFO and effects maxed) stay finite");
+}
+
+static void testLfo() {
+    const float sr = 1000.0f;
+    for (int shape = 0; shape < 6; ++shape) {
+        ohm::Lfo l;
+        float lo = 1.0f, hi = -1.0f;
+        for (int i = 0; i < 20000; ++i) {
+            const float v = l.process(2.0f, sr, static_cast<ohm::LfoShape>(shape));
+            lo = std::min(lo, v); hi = std::max(hi, v);
+        }
+        char msg[96];
+        std::snprintf(msg, sizeof msg, "lfo shape %d stays in -1..1 and moves (%.2f..%.2f)", shape, lo, hi);
+        CHECK(lo >= -1.001f && hi <= 1.001f && hi - lo > 0.5f, msg);
+    }
+    // Sine at 4 Hz: one rising zero crossing per cycle (cycles end at 0.25, 0.5 ... 2.0 s).
+    ohm::Lfo l;
+    int rises = 0;
+    float prev = l.process(4.0f, sr, ohm::LfoShape::Sine);
+    for (int i = 1; i < 2100; ++i) {
+        const float v = l.process(4.0f, sr, ohm::LfoShape::Sine);
+        if (prev < 0.0f && v >= 0.0f) ++rises;
+        prev = v;
+    }
+    CHECK(rises == 8, "lfo at 4 Hz completes 8 cycles in 2 seconds");
+    CHECK(std::abs(ohm::divisionBeats(5) - 1.0f) < 1e-6f && std::abs(ohm::divisionBeats(9) - 0.75f) < 1e-6f,
+          "note divisions: 1/4 = 1 beat, 1/8 dotted = 0.75 beats");
+}
+
+static void testEffects() {
+    const float sr = 48000.0f;
+    // Delay: an impulse comes back at the delay time.
+    {
+        ohm::StereoDelay d;
+        d.prepare(sr);
+        std::vector<float> L(48000, 0.0f), R(48000, 0.0f);
+        L[0] = R[0] = 1.0f;
+        d.process(L.data(), R.data(), 48000, 0.25f, 0.0f, 1.0f, false, 1.0f);
+        int peak = 1;
+        for (int i = 1; i < 48000; ++i) if (std::abs(L[i]) > std::abs(L[peak])) peak = i;
+        CHECK(std::abs(peak - 12000) <= 2, "delay echo arrives at 250 ms");
+    }
+    // Ping-pong: the first echo is on the left, the second on the right.
+    {
+        ohm::StereoDelay d;
+        d.prepare(sr);
+        std::vector<float> L(30000, 0.0f), R(30000, 0.0f);
+        L[0] = R[0] = 1.0f;
+        d.process(L.data(), R.data(), 30000, 0.1f, 0.8f, 1.0f, true, 1.0f);
+        CHECK(std::abs(L[4800]) > 0.5f && std::abs(R[4800]) < 0.01f && std::abs(R[9600]) > 0.3f,
+              "ping-pong delay bounces left then right");
+    }
+    // Reverb: rings on after the input stops, then decays, and stays finite.
+    {
+        ohm::Reverb r;
+        r.prepare(sr);
+        const int n = static_cast<int>(sr * 6);
+        std::vector<float> L(static_cast<size_t>(n), 0.0f), R(static_cast<size_t>(n), 0.0f);
+        L[0] = R[0] = 1.0f;
+        r.process(L.data(), R.data(), n, 0.5f, 0.4f, 1.0f);
+        auto rms = [&](int from, int to) {
+            double a = 0.0;
+            for (int i = from; i < to; ++i) a += L[static_cast<size_t>(i)] * L[static_cast<size_t>(i)];
+            return std::sqrt(a / (to - from));
+        };
+        const double early = rms(4800, 14400), late = rms(n - 9600, n);
+        bool finite = true;
+        for (float v : L) finite = finite && std::isfinite(v);
+        CHECK(finite && early > 1e-4 && late < early * 0.05, "reverb tail rings, then decays");
+    }
+    // Chorus: finite and actually changes the signal.
+    {
+        ohm::Chorus c;
+        c.prepare(sr);
+        std::vector<float> L(48000), R(48000);
+        for (int i = 0; i < 48000; ++i) L[i] = R[i] = 0.3f * std::sin(2.0f * kPi * 220.0f * i / sr);
+        const auto dry = L;
+        c.process(L.data(), R.data(), 48000, 0.8f, 0.6f, 1.0f);
+        double diff = 0.0;
+        bool finite = true;
+        for (int i = 0; i < 48000; ++i) { diff += std::abs(L[i] - dry[i]); finite = finite && std::isfinite(L[i]) && std::isfinite(R[i]); }
+        CHECK(finite && diff / 48000 > 0.01, "chorus changes the signal and stays finite");
+    }
 }
 
 int main() {
@@ -183,6 +273,8 @@ int main() {
     testEnvelope();
     testDecimator();
     testEngine();
+    testLfo();
+    testEffects();
     std::printf(failures ? "\n%d FAILED\n" : "\nall passed\n", failures);
     return failures ? 1 : 0;
 }
