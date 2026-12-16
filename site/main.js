@@ -115,8 +115,9 @@ document.querySelectorAll(".dl").forEach((card) => {
   });
 });
 
-// Signups go to the Enigma Labs newsletter as "Plugins & Templates" subscribers, interest "ohmwood".
-const SIGNUP_URL = "https://www.enigma-labs.com/api/newsletter/subscribe";
+// Signups go through api/signup.js to the Enigma Labs newsletter ("Plugins & Templates",
+// interest "ohmwood"); it also sets the cookie that unlocks /downloads.
+const SIGNUP_URL = "/api/signup";
 const SIGNED_UP_KEY = "ohmwood_signed_up";
 const formLoadedAt = Date.now(); // the backend rejects submissions made too fast (bots)
 
@@ -160,9 +161,6 @@ function wireSignup(formEl, statusEl, onSuccess) {
           name: String(data.get("name") || "").trim(),
           phone: String(data.get("phone") || "").trim(),
           socialUrl: instagramUrl(String(data.get("instagram") || "")),
-          pluginsTemplates: true,
-          interest: "ohmwood",
-          formSource: "plugin",
           website: String(data.get("website") || ""),
           formLoadedAt,
         }),
@@ -234,3 +232,10 @@ document.querySelectorAll("[data-download]").forEach((a) => {
     openGate(a.getAttribute("href"), a.dataset.download === "mac" ? "Ohmwood for Mac" : "Ohmwood for Windows");
   });
 });
+
+// Sent back here by the download gate (no signup cookie): open the popup for that download.
+const askedFor = new URLSearchParams(location.search).get("download");
+if (askedFor === "mac" || askedFor === "windows") {
+  history.replaceState(null, "", location.pathname + location.hash);
+  openGate(DOWNLOADS[askedFor], askedFor === "mac" ? "Ohmwood for Mac" : "Ohmwood for Windows");
+}

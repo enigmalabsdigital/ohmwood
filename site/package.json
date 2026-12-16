@@ -1,0 +1,8 @@
+{
+  "name": "ohmwood-site",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "^4.0.1"
+  }
+}
