@@ -47,6 +47,15 @@ const form = document.getElementById("waitlist-form");
 const statusEl = document.getElementById("waitlist-status");
 const formLoadedAt = Date.now(); // the backend rejects submissions made too fast (bots)
 
+// "@handle", "handle" or a full link all become an instagram.com URL (what the Enigma admin expects).
+function instagramUrl(value) {
+  const v = value.trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/instagram\.com\//i.test(v)) return `https://${v.replace(/^\/+/, "")}`;
+  return `https://instagram.com/${v.replace(/^@/, "")}`;
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = new FormData(form);
@@ -67,6 +76,8 @@ form.addEventListener("submit", async (e) => {
       body: JSON.stringify({
         email,
         name: String(data.get("name") || "").trim(),
+        phone: String(data.get("phone") || "").trim(),
+        socialUrl: instagramUrl(String(data.get("instagram") || "")),
         beats: true,
         mixing: true,
         formSource: "plugin",
