@@ -35,5 +35,11 @@ the plugins as artifacts.
 - `tools/snapshot.cpp` — renders the panel to a PNG without a host:
   `cmake -B build -DOHMWOOD_TOOLS=ON && cmake --build build --target OhmwoodSnapshot`, then
   `build/OhmwoodSnapshot_artefacts/Release/OhmwoodSnapshot panel.png [preset index] [scale]`.
+  `--check-presets` validates and level-checks every factory preset; `--render "Preset" out.flac
+  bass|lead|chords|arp` records a demo clip.
+- `site/` — the landing page (static HTML/CSS/JS, no build step). Deploy on Vercel with
+  **Root Directory = `site`** and the "Other" framework preset. Demo clips and the panel image in
+  `site/media/` come from the snapshot tool. When installers are hosted, put their URLs in
+  `DOWNLOADS` at the bottom of `site/main.js`.
 
 User presets are saved as `.ohmwood` files in `Documents/Ohmwood/Presets`.
