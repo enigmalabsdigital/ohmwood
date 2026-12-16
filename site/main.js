@@ -165,13 +165,17 @@ function wireSignup(formEl, statusEl, onSuccess) {
           formLoadedAt,
         }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        // The server explains bad addresses (typos, temporary inboxes, fake domains).
+        const reply = await res.json().catch(() => ({}));
+        throw new Error(reply.message || "Something went wrong. Please try again.");
+      }
       rememberSignup();
       formEl.reset();
       statusEl.textContent = "";
       onSuccess();
-    } catch {
-      statusEl.textContent = "Something went wrong. Please try again.";
+    } catch (err) {
+      statusEl.textContent = err && err.message && !/^Failed to fetch|NetworkError/i.test(err.message) ? err.message : "Something went wrong. Please try again.";
       statusEl.className = "waitlist-status err";
     } finally {
       button.disabled = false;
