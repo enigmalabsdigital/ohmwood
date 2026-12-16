@@ -504,8 +504,14 @@ juce::File OhmwoodPanel::presetFolder() {
 void OhmwoodPanel::refreshPresetList() {
     presetBox.clear(juce::dontSendNotification);
     const auto& factory = factoryPresets();
-    presetBox.addSectionHeading("Factory");
-    for (size_t i = 0; i < factory.size(); ++i) presetBox.addItem(factory[i].name, static_cast<int>(i) + 1);
+    juce::String heading;
+    for (size_t i = 0; i < factory.size(); ++i) {
+        if (heading != factory[i].category) {
+            heading = factory[i].category;
+            presetBox.addSectionHeading(heading);
+        }
+        presetBox.addItem(factory[i].name, static_cast<int>(i) + 1);
+    }
     userPresets = presetFolder().findChildFiles(juce::File::findFiles, false, "*.ohmwood");
     userPresets.sort();
     if (!userPresets.isEmpty()) {
