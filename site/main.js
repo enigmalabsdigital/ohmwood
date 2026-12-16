@@ -94,12 +94,13 @@ audio.addEventListener("timeupdate", () => {
 audio.addEventListener("ended", stop);
 
 // When the installers are hosted, put their URLs here and the buttons turn into links.
-const DOWNLOADS = { mac: "", windows: "" };
+const DOWNLOADS = { mac: "/downloads/Ohmwood-macOS.zip", windows: "/downloads/Ohmwood-Windows.zip" };
 document.querySelectorAll("[data-download]").forEach((a) => {
   const url = DOWNLOADS[a.dataset.download];
   if (!url) return;
   a.href = url;
-  a.textContent = "Download";
+  a.setAttribute("download", "");
+  a.textContent = a.dataset.download === "mac" ? "Download for Mac (12 MB)" : "Download for Windows (6 MB)";
   a.classList.remove("is-disabled");
   a.removeAttribute("aria-disabled");
 });
@@ -160,7 +161,7 @@ form.addEventListener("submit", async (e) => {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     form.reset();
-    statusEl.textContent = "You're on the list! We'll email you when Ohmwood is ready.";
+    statusEl.textContent = "You're on the list! We'll email you about updates and new plugins.";
     statusEl.className = "waitlist-status ok";
   } catch {
     statusEl.textContent = "Something went wrong. Please try again.";
