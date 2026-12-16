@@ -115,11 +115,17 @@ document.querySelectorAll(".dl").forEach((card) => {
   });
 });
 
-// Waitlist: goes to the Enigma Labs newsletter as a "Plugins & Templates" subscriber, interest "ohmwood".
-const WAITLIST_URL = "https://www.enigma-labs.com/api/newsletter/subscribe";
-const form = document.getElementById("waitlist-form");
-const statusEl = document.getElementById("waitlist-status");
+// Signups go to the Enigma Labs newsletter as "Plugins & Templates" subscribers, interest "ohmwood".
+const SIGNUP_URL = "https://www.enigma-labs.com/api/newsletter/subscribe";
+const SIGNED_UP_KEY = "ohmwood_signed_up";
 const formLoadedAt = Date.now(); // the backend rejects submissions made too fast (bots)
+
+const isSignedUp = () => {
+  try { return localStorage.getItem(SIGNED_UP_KEY) === "1"; } catch { return false; }
+};
+const rememberSignup = () => {
+  try { localStorage.setItem(SIGNED_UP_KEY, "1"); } catch { /* private mode */ }
+};
 
 // "@handle", "handle" or a full link all become an instagram.com URL (what the Enigma admin expects).
 function instagramUrl(value) {
@@ -130,43 +136,101 @@ function instagramUrl(value) {
   return `https://instagram.com/${v.replace(/^@/, "")}`;
 }
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const data = new FormData(form);
-  const email = String(data.get("email") || "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    statusEl.textContent = "Please enter a valid email address.";
-    statusEl.className = "waitlist-status err";
-    return;
-  }
-  const button = form.querySelector("button");
-  button.disabled = true;
-  statusEl.textContent = "Joining…";
-  statusEl.className = "waitlist-status";
-  try {
-    const res = await fetch(WAITLIST_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email,
-        name: String(data.get("name") || "").trim(),
-        phone: String(data.get("phone") || "").trim(),
-        socialUrl: instagramUrl(String(data.get("instagram") || "")),
-        pluginsTemplates: true,
-        interest: "ohmwood",
-        formSource: "plugin",
-        website: String(data.get("website") || ""),
-        formLoadedAt,
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    form.reset();
-    statusEl.textContent = "You're on the list! We'll email you about updates and new plugins.";
-    statusEl.className = "waitlist-status ok";
-  } catch {
-    statusEl.textContent = "Something went wrong. Please try again.";
-    statusEl.className = "waitlist-status err";
-  } finally {
-    button.disabled = false;
-  }
+// Wires a signup form; onSuccess runs after the newsletter accepts it.
+function wireSignup(formEl, statusEl, onSuccess) {
+  formEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = new FormData(formEl);
+    const email = String(data.get("email") || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      statusEl.textContent = "Please enter a valid email address.";
+      statusEl.className = "waitlist-status err";
+      return;
+    }
+    const button = formEl.querySelector("button[type=submit]");
+    button.disabled = true;
+    statusEl.textContent = "Signing you up…";
+    statusEl.className = "waitlist-status";
+    try {
+      const res = await fetch(SIGNUP_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          name: String(data.get("name") || "").trim(),
+          phone: String(data.get("phone") || "").trim(),
+          socialUrl: instagramUrl(String(data.get("instagram") || "")),
+          pluginsTemplates: true,
+          interest: "ohmwood",
+          formSource: "plugin",
+          website: String(data.get("website") || ""),
+          formLoadedAt,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      rememberSignup();
+      formEl.reset();
+      statusEl.textContent = "";
+      onSuccess();
+    } catch {
+      statusEl.textContent = "Something went wrong. Please try again.";
+      statusEl.className = "waitlist-status err";
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+// Section signup.
+const sectionStatus = document.getElementById("waitlist-status");
+wireSignup(document.getElementById("waitlist-form"), sectionStatus, () => {
+  sectionStatus.textContent = "You're signed up! We'll email you about updates and new free plugins.";
+  sectionStatus.className = "waitlist-status ok";
+});
+
+// Download gate: the first download asks for a signup, then starts.
+const dialog = document.getElementById("dl-dialog");
+const formStep = dialog.querySelector('[data-step="form"]');
+const doneStep = dialog.querySelector('[data-step="done"]');
+const againLink = dialog.querySelector(".dl-again");
+let pending = null; // { url, label }
+
+function startDownload(url) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function openGate(url, label) {
+  pending = { url, label };
+  formStep.hidden = false;
+  doneStep.hidden = true;
+  dialog.querySelectorAll("[data-os-label]").forEach((el) => (el.textContent = label));
+  dialog.querySelector(".waitlist-status").textContent = "";
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+  setTimeout(() => dialog.querySelector('input[name="name"]').focus(), 50);
+}
+
+wireSignup(dialog.querySelector(".signup-form"), dialog.querySelector(".waitlist-status"), () => {
+  if (!pending) return;
+  formStep.hidden = true;
+  doneStep.hidden = false;
+  againLink.href = pending.url;
+  againLink.textContent = `Download ${pending.label}`;
+  startDownload(pending.url);
+});
+
+dialog.querySelector(".dl-close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); }); // click outside
+
+document.querySelectorAll("[data-download]").forEach((a) => {
+  a.addEventListener("click", (e) => {
+    if (a.classList.contains("is-disabled") || isSignedUp()) return; // already signed up: plain download
+    e.preventDefault();
+    openGate(a.getAttribute("href"), a.dataset.download === "mac" ? "Ohmwood for Mac" : "Ohmwood for Windows");
+  });
 });

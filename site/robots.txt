@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ohmwood.vercel.app/sitemap.xml
+Sitemap: https://ohmwood.enigma-labs.com/sitemap.xml
