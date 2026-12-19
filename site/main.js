@@ -243,3 +243,80 @@ if (askedFor === "mac" || askedFor === "windows") {
   history.replaceState(null, "", location.pathname + location.hash);
   openGate(DOWNLOADS[askedFor], askedFor === "mac" ? "Ohmwood for Mac" : "Ohmwood for Windows");
 }
+
+// Reviews: stored by the Enigma Labs backend, shown here once approved in the admin.
+(() => {
+  const REVIEWS_URL = "https://www.enigma-labs.com/api/reviews";
+  const PRODUCT = "ohmwood";
+  const list = document.getElementById("reviews-list");
+  const summary = document.getElementById("reviews-summary");
+  const form = document.getElementById("review-form");
+  if (!list || !form) return;
+
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const stars = (n) => {
+    const full = Math.round(n);
+    return `<span class="review-stars" aria-label="${n.toFixed(1)} out of 5 stars">${"★".repeat(full)}<span class="off">${"★".repeat(5 - full)}</span></span>`;
+  };
+
+  fetch(`${REVIEWS_URL}?product=${PRODUCT}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const reviews = (data && data.reviews) || [];
+      if (!reviews.length) return; // keep the "No reviews yet" placeholder
+      summary.innerHTML = `${stars(data.average)} <span>${data.average.toFixed(1)} · ${reviews.length} review${reviews.length === 1 ? "" : "s"}</span>`;
+      summary.hidden = false;
+      list.innerHTML = reviews
+        .map((r) => {
+          const date = new Date(r.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+          return `<article class="review-card"><header>${stars(r.rating)}<time>${esc(date)}</time></header><p>${esc(r.text)}</p><div class="who">${esc(r.name)}</div></article>`;
+        })
+        .join("");
+    })
+    .catch(() => {});
+
+  // Star picker
+  let rating = 0;
+  const starButtons = [...form.querySelectorAll("[data-star]")];
+  const paint = (n) => starButtons.forEach((b) => b.classList.toggle("on", Number(b.dataset.star) <= n));
+  starButtons.forEach((b) => {
+    b.addEventListener("click", () => {
+      rating = Number(b.dataset.star);
+      starButtons.forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      paint(rating);
+    });
+    b.addEventListener("mouseenter", () => paint(Number(b.dataset.star)));
+  });
+  form.querySelector(".star-input").addEventListener("mouseleave", () => paint(rating));
+
+  const status = document.getElementById("review-status");
+  const say = (msg, kind) => { status.textContent = msg; status.className = `waitlist-status${kind ? " " + kind : ""}`; };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const name = String(data.get("name") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const text = String(data.get("text") || "").trim();
+    if (!rating) return say("Pick a star rating.", "err");
+    if (!name) return say("Add your name.", "err");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("Please enter a valid email address.", "err");
+    if (text.length < 3) return say("Write a few words about it.", "err");
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    say("Sending…");
+    try {
+      const res = await fetch(REVIEWS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product: PRODUCT, name, email, rating, text, website: String(data.get("website") || ""), formLoadedAt }),
+      });
+      const reply = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(reply.message || "Something went wrong. Please try again.");
+      form.innerHTML = '<p class="waitlist-status ok">Thanks! Your review will show up here once it\'s approved.</p>';
+    } catch (err) {
+      say(err && err.message && !/^Failed to fetch|NetworkError/i.test(err.message) ? err.message : "Something went wrong. Please try again.", "err");
+      button.disabled = false;
+    }
+  });
+})();

@@ -192,6 +192,42 @@
         </div>
       </div>
     </section>
+
+    <section id="reviews" class="section section-alt">
+      <div class="wrap reviews">
+        <div class="reviews-list-col">
+          <h2 data-reveal>Reviews</h2>
+          <p id="reviews-summary" class="reviews-summary" hidden></p>
+          <div id="reviews-list" class="reviews-list" aria-live="polite">
+            <div class="reviews-empty">
+              <div class="review-stars" aria-hidden="true"><span class="off">★★★★★</span></div>
+              <p>No reviews yet.</p>
+              <p class="dim">Be the first to tell people what you made with Ohmwood.</p>
+            </div>
+          </div>
+        </div>
+        <div class="reviews-form-col" data-reveal>
+          <h3>Leave a review</h3>
+          <form id="review-form" class="review-form" novalidate>
+            <div class="star-input" role="radiogroup" aria-label="Rating">
+              <button type="button" data-star="1" role="radio" aria-checked="false" aria-label="1 star">★</button>
+              <button type="button" data-star="2" role="radio" aria-checked="false" aria-label="2 stars">★</button>
+              <button type="button" data-star="3" role="radio" aria-checked="false" aria-label="3 stars">★</button>
+              <button type="button" data-star="4" role="radio" aria-checked="false" aria-label="4 stars">★</button>
+              <button type="button" data-star="5" role="radio" aria-checked="false" aria-label="5 stars">★</button>
+            </div>
+            <input type="text" name="name" placeholder="Name" autocomplete="name" aria-label="Name" maxlength="80" />
+            <input type="email" name="email" placeholder="Email (not shown)" autocomplete="email" aria-label="Email" maxlength="200" />
+            <textarea name="text" placeholder="How are you using Ohmwood?" aria-label="Review" maxlength="2000" rows="5"></textarea>
+            <!-- Honeypot: hidden from people, bots fill it in -->
+            <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <button type="submit" class="btn btn-primary">Submit review</button>
+            <p id="review-status" class="waitlist-status" role="status" aria-live="polite"></p>
+            <p class="review-note">Reviews are checked before they go live.</p>
+          </form>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
